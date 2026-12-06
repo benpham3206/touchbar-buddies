@@ -51,7 +51,7 @@ sprite cache from the user's own installed apps and the public claude.ai GIFs, a
 ```
 ActivityMonitor (timer) ────── AgentState (open? busy? ultra?) ──▶ Scene.setState ──▶ arrive / fallAsleep / startWork / finishWork
 UsageMonitor (every 45 s, background) ──▶ UsageLevels ──▶ the two usage bars in Scene
-StripView touches ──▶ Scene.tap                             (buttons ──▶ StripView.fire ──▶ SystemControls)
+StripView touches ──▶ Scene.tap / longPress                 (buttons ──▶ StripView.fire ──▶ SystemControls)
 ./tbb send <cmd> ──▶ AppDelegate.handle ──▶ Scene.command
 StripView timer (6–60 fps, from Scene.pace) ──▶ Scene.update(now, dt) ──▶ Buddy.update (runs the Step queue), timers, particles
 StripView.draw ──▶ buttons, then Scene.draw ──▶ Clip.draw + effects ──▶ the Touch Bar
@@ -118,8 +118,9 @@ StripView.draw ──▶ buttons, then Scene.draw ──▶ Clip.draw + effects 
   (`launch()`) plays the same, holding its middle (Clawd's ride, Codex peeking from the wings) until the app is up.
   `launchUntil` is time-limited and cleared by any interrupt, and every tap on a closed app asks `onLaunch` again.
   A tap on a buddy whose app is open brings that app forward (`onFocus` → `AppLauncher.focus`, no new session, no tiling)
-  and plays the usual hop and heart; if that app is already frontmost (`isFrontmost`), it opens the plan's usage page
-  instead (`onUsage` → `AppLauncher.openUsage`: claude.ai/settings/usage, chatgpt.com/codex/settings/usage, in the browser).
+  and plays the usual hop and heart. A long-press (0.8 s, `StripView.tick` → `Scene.longPress`) quits that app
+  (`onQuit` → `AppLauncher.quit`, a normal terminate, so it can save or ask to confirm) and the buddy waves goodbye.
+  Agents never trigger it on the user's Mac (it would quit Claude.app or ChatGPT.app; see the top of this file).
   `welcomeBack()` (after an unlock; `welcome` command) has the awake buddies peek in from behind their buttons and
   walk / run in; it runs on the next frame, once the scene clock is current.
 - **Commands:** `Scene.command(name)` is a switch of named triggers (`go { … }` interrupts both buddies

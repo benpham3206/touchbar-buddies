@@ -167,8 +167,7 @@ final class Scene {
   var scripted = false
   var onLaunch: ((Who) -> Void)?
   var onFocus: ((Who) -> Void)?
-  var onUsage: ((Who) -> Void)?                  // a tap on a buddy whose app is already in front
-  var isFrontmost: ((Who) -> Bool)?
+  var onQuit: ((Who) -> Void)?                   // a long-press on a buddy whose app is open
 
   /// The games by name: Play Together picks one at random, and the menu bar's Play submenu lists them all.
   static let games: [(title: String, command: String)] = [
@@ -549,8 +548,7 @@ final class Scene {
     let b = buddy(who)
     guard has(b) else { return }
     guard b.state.appRunning else { launch(b); return }
-    // Its app in the background comes to the front, as it is (no new session); already in front, its usage page opens.
-    if isFrontmost?(who) == true { onUsage?(who) } else { onFocus?(who) }
+    onFocus?(who)                             // its app comes to the front, as it is (no new session)
     b.taps = b.taps.filter { now - $0 < 1.5 } + [now]
     if b.base == .work || launching(b) {
       // Don't break their focus (or their entrance): a little hop and a heart.
@@ -578,6 +576,17 @@ final class Scene {
     recall(b)
     b.enqueue(b.who == .codex ? [Step(clip: bank.xJump)] : [Step(clip: bank.cSquat, hold: 0.08), happyHop(b)])
     emit(.bitmap(Sprite.heart, Palette.heart), at: CGPoint(x: b.x + 8, y: 21), vy: 18)
+  }
+
+  /// Long-press: quit the buddy's app (it can still ask to confirm). The buddy waves goodbye, then falls asleep once
+  /// the app is gone, like any app closing.
+  func longPress(_ who: Who) {
+    let b = buddy(who)
+    guard has(b), b.state.appRunning else { return }
+    onQuit?(who)
+    guard !b.playing, !launching(b) else { return }
+    recall(b)
+    b.enqueue([waveStep(b, toward: b.x - 1)])
   }
 
   /// Tapping a buddy whose app is closed opens it. Every tap asks again (opening an app that's already on its way
